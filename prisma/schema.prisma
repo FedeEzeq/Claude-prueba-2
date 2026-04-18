@@ -1,0 +1,89 @@
+// SQLite for local dev; switch provider to "postgresql" for production.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  password     String
+  // STUDENT | TUTOR | ADMIN
+  role         String
+  // AR | ES (drives default payment method)
+  country      String?
+  createdAt    DateTime      @default(now())
+  tutorProfile TutorProfile?
+  bookings     Booking[]     @relation("StudentBookings")
+}
+
+model TutorProfile {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio        String    @default("")
+  subjects   String    @default("") // comma-separated
+  hourlyRate Int       @default(0)  // minor units (ARS cents / EUR cents)
+  currency   String    @default("ARS")
+  slots      Slot[]
+  bookings   Booking[] @relation("TutorBookings")
+}
+
+model Slot {
+  id       String       @id @default(cuid())
+  tutorId  String
+  tutor    TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  startsAt DateTime
+  endsAt   DateTime
+  booked   Boolean      @default(false)
+  booking  Booking?
+
+  @@index([tutorId, startsAt])
+}
+
+model Booking {
+  id            String             @id @default(cuid())
+  studentId     String
+  student       User               @relation("StudentBookings", fields: [studentId], references: [id])
+  tutorId       String
+  tutor         TutorProfile       @relation("TutorBookings", fields: [tutorId], references: [id])
+  slotId        String             @unique
+  slot          Slot               @relation(fields: [slotId], references: [id])
+  amount        Int
+  currency      String
+  // MERCADOPAGO | BIZUM
+  paymentMethod String
+  // PENDING | PAID | FAILED | REFUNDED
+  paymentStatus String             @default("PENDING")
+  paymentRef    String?
+  createdAt     DateTime           @default(now())
+  payment       Payment?
+  session       WhiteboardSession?
+}
+
+model Payment {
+  id         String   @id @default(cuid())
+  bookingId  String   @unique
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  method     String
+  amount     Int
+  currency   String
+  status     String
+  externalId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model WhiteboardSession {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  strokes   String   @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

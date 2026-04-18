@@ -1,0 +1,13 @@
+{
+  "name": "Tutoring Agency",
+  "short_name": "Tutoring",
+  "description": "Book online tutors, pay, and learn on a shared whiteboard.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2b74ff",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
