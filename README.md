@@ -67,6 +67,63 @@ Clients connect to `/api/socket` with their `sessionId` (the booking id).
 Strokes are broadcast to the room and can be persisted with
 `POST /api/whiteboard/:bookingId` (used by the "Guardar" button).
 
+## Install on your phone (PWA)
+
+The app is an installable PWA, not a native build. "Download to phone" means
+opening it from the phone's browser and installing it from there.
+
+### Fastest path — Android, same Wi-Fi as the laptop
+
+1. Find the laptop's LAN IP.
+   - Linux: `ip -4 addr show | grep inet`
+   - macOS: `ipconfig getifaddr en0`
+   - Windows: `ipconfig` → IPv4 under your Wi-Fi adapter
+2. In `.env`, set `NEXTAUTH_URL` to that IP so login redirects work:
+   ```
+   NEXTAUTH_URL="http://192.168.1.42:3000"
+   ```
+3. Allow port 3000 through the laptop firewall.
+   - ufw: `sudo ufw allow 3000/tcp`
+   - macOS: Firewall → allow incoming for `node`
+   - Windows: Inbound Rules → allow TCP 3000 on private networks
+4. Start the app:
+   ```
+   npm install && npx prisma db push && npm run seed && npm run dev
+   ```
+   `server.js` already binds to `0.0.0.0:3000`, so the dev server is reachable
+   from the phone without any code change.
+5. On the phone (same Wi-Fi), open `http://<laptop-ip>:3000` in Chrome, then
+   menu (`⋮`) → **Add to home screen**. Launch from the new icon — it opens
+   in standalone mode using `public/manifest.webmanifest`.
+
+> Chrome only shows the full **"Install app"** prompt (with offline support)
+> over **HTTPS**. Over plain HTTP on a LAN IP you get **"Add to home screen"**,
+> which is enough for a functional test. For the real install prompt, use the
+> HTTPS tunnel below.
+
+### Optional — HTTPS tunnel (real install prompt, off-Wi-Fi testing)
+
+```
+cloudflared tunnel --url http://localhost:3000
+# -> prints https://<random>.trycloudflare.com
+```
+Set `NEXTAUTH_URL` to the tunnel URL and restart `npm run dev`. `ngrok http 3000`
+works the same way. This is also the URL you'd use as MercadoPago's webhook
+target while testing from your phone.
+
+### iOS
+
+Open the URL in Safari (not Chrome) → Share → **Add to Home Screen**. iOS
+does not offer a full "Install app" prompt, just home-screen standalone launch.
+
+### Smoke test
+
+- Log in as `marc@example.com` / `student1234` to try the Bizum flow, or
+  `ana@example.com` / `student1234` for the MercadoPago mock flow.
+- Confirm Bizum bookings from another browser as `admin@example.com` / `admin1234`.
+- Open `/session/<bookingId>` on both phone and laptop to verify the
+  whiteboard syncs in real time.
+
 ## Deploy notes
 
 - Serverless platforms without long-lived sockets (eg. default Vercel) can't
